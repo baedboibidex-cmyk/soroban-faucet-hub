@@ -1,0 +1,19 @@
+[package]
+name = "faucet-worker"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+faucet-core = { path = "../core" }
+faucet-api = { path = "../api" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+reqwest = { version = "0.12", features = ["json"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util", "macros"] }
