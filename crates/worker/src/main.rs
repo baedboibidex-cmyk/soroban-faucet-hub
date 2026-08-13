@@ -20,9 +20,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let worker_status = status_map.clone();
     let worker_config = config.clone();
+    let worker_sender = queue_sender.clone();
 
     let worker_handle = tokio::spawn(async move {
-        faucet_worker::run_worker(worker_config, queue_receiver, worker_status).await;
+        faucet_worker::run_worker(worker_config, worker_sender, queue_receiver, worker_status)
+            .await;
     });
 
     let api_config = config.clone();

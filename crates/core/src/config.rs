@@ -1,6 +1,7 @@
+use std::fmt;
 use std::time::Duration;
 
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Clone, serde::Deserialize)]
 pub struct FaucetConfig {
     pub rpc_url: String,
     pub source_secret_key: String,
@@ -16,6 +17,19 @@ pub struct FaucetConfig {
 
     #[serde(default)]
     pub api_keys: Vec<String>,
+}
+
+impl fmt::Debug for FaucetConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FaucetConfig")
+            .field("rpc_url", &self.rpc_url)
+            .field("source_secret_key", &"[REDACTED]")
+            .field("listen_addr", &self.listen_addr)
+            .field("rate_limit", &self.rate_limit)
+            .field("worker", &self.worker)
+            .field("api_keys", &self.api_keys.len())
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
