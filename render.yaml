@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: soroban-faucet-hub
+    runtime: rust
+    # Render doesn't have native Rust support; use a Docker-based build.
+    # This uses Render's prebuilt Rust image with cargo build.
+    env: rust
+    plan: starter
+    buildCommand: cargo build --release --bin faucet-worker
+    startCommand: ./target/release/faucet-worker
+    healthCheckPath: /status/health
+    envVars:
+      # Secrets — set these manually in Render's dashboard, never commit them.
+      - key: FAUCET_SECRET_KEY
+        sync: false
+      # Configurable values with sensible defaults
+      - key: STELLAR_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: RUST_LOG
+        value: info

@@ -1,12 +1,13 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, post};
 use axum::{Json as AxumJson, Router};
 use serde::Deserialize;
 use tokio::sync::mpsc;
+use tower_http::cors::{Any, CorsLayer};
 
 use faucet_core::{
     AuthMode, FaucetConfig, FundRequest, FundResponse, QueueEntry, RateLimitResult, RateLimiter,
@@ -36,9 +37,43 @@ pub async fn start_server(
         config: config.clone(),
     });
 
+    let allowed_origin = std::env::var("ALLOWED_ORIGIN").ok();
+
+    let cors = if let Some(origin) = &allowed_origin {
+        match origin.parse::<axum::http::HeaderValue>() {
+            Ok(val) => {
+                tracing::info!("CORS: allowing origin {}", origin);
+                CorsLayer::new()
+                    .allow_origin(val)
+                    .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+                    .allow_headers(Any)
+            }
+            Err(_) => {
+                tracing::warn!("Invalid ALLOWED_ORIGIN '{}', allowing any origin", origin);
+                CorsLayer::new()
+                    .allow_origin(Any)
+                    .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+                    .allow_headers(Any)
+            }
+        }
+    } else {
+        // Dev-friendly default: allow localhost origins
+        tracing::info!("CORS: no ALLOWED_ORIGIN set, allowing localhost origins");
+        CorsLayer::new()
+            .allow_origin([
+                "http://localhost:3000".parse().unwrap(),
+                "http://localhost:3099".parse().unwrap(),
+                "http://127.0.0.1:3000".parse().unwrap(),
+                "http://127.0.0.1:3099".parse().unwrap(),
+            ])
+            .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+            .allow_headers(Any)
+    };
+
     let app = Router::new()
         .route("/fund", post(fund_handler))
         .route("/status/{request_id}", get(status_handler))
+        .layer(cors)
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(&config.listen_addr).await?;

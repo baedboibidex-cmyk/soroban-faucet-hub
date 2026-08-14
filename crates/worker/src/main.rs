@@ -57,10 +57,17 @@ async fn load_config() -> Result<FaucetConfig, Box<dyn std::error::Error + Send 
     let source_secret_key =
         std::env::var("FAUCET_SECRET_KEY").expect("FAUCET_SECRET_KEY must be set");
 
+    // PORT is injected by Render; LISTEN_ADDR is used for local dev.
+    let listen_addr = if let Ok(port) = std::env::var("PORT") {
+        format!("0.0.0.0:{}", port)
+    } else {
+        std::env::var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into())
+    };
+
     let config = FaucetConfig {
         rpc_url,
         source_secret_key,
-        listen_addr: std::env::var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into()),
+        listen_addr,
         rate_limit: faucet_core::config::RateLimitConfig::default(),
         worker: faucet_core::config::WorkerConfig::default(),
         api_keys: std::env::var("API_KEYS")
